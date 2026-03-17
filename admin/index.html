@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stockd Admin</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #F8FAFC; color: #1F2937; }
+
+    .login-container { max-width: 400px; margin: 120px auto; padding: 32px; background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+    .login-container h1 { color: #7C3AED; margin-bottom: 8px; }
+    .login-container p { color: #9CA3AF; margin-bottom: 24px; font-size: 14px; }
+    .login-container input { width: 100%; padding: 12px 16px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 15px; margin-bottom: 12px; color: #1F2937; }
+    .login-container button { width: 100%; padding: 14px; background: #7C3AED; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .login-container button:hover { background: #6D28D9; }
+
+    .app { display: none; }
+    .app.visible { display: block; }
+    .login-container.hidden { display: none; }
+
+    .topbar { background: #fff; border-bottom: 1px solid #E5E7EB; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    .topbar h1 { font-size: 22px; color: #7C3AED; }
+    .topbar .actions { display: flex; gap: 8px; align-items: center; }
+    .topbar button { padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #E5E7EB; background: #fff; color: #1F2937; }
+    .topbar button.primary { background: #FF6B2B; color: #fff; border-color: #FF6B2B; }
+    .topbar button.primary:hover { background: #E55A1B; }
+    .topbar button:hover { opacity: 0.9; }
+    .topbar .user-email { font-size: 13px; color: #9CA3AF; }
+
+    .toolbar { padding: 16px 24px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: #fff; border-bottom: 1px solid #F3F4F6; }
+    .toolbar input { padding: 10px 14px; border: 1px solid #E5E7EB; border-radius: 8px; font-size: 14px; width: 260px; color: #1F2937; }
+    .toolbar select { padding: 10px 14px; border: 1px solid #E5E7EB; border-radius: 8px; font-size: 14px; background: #fff; color: #1F2937; }
+    .toolbar .count { font-size: 13px; color: #9CA3AF; margin-left: auto; }
+
+    .table-container { padding: 0 24px 100px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,0.04); }
+    th { text-align: left; padding: 14px 16px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #9CA3AF; background: #F8FAFC; border-bottom: 1px solid #F3F4F6; white-space: nowrap; }
+    td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid #F3F4F6; vertical-align: middle; }
+    tr:hover td { background: #F5F3FF; }
+
+    td input, td select { padding: 6px 10px; border: 1px solid #E5E7EB; border-radius: 6px; font-size: 14px; background: #fff; color: #1F2937; }
+    td input[type="text"] { width: 100%; min-width: 120px; }
+    td input[type="number"] { width: 60px; }
+    td select { min-width: 100px; }
+
+    .btn-sm { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid #E5E7EB; background: #fff; }
+    .btn-sm.save { color: #7C3AED; border-color: #7C3AED; }
+    .btn-sm.save:hover { background: #7C3AED; color: #fff; }
+    .btn-sm.delete { color: #EF4444; border-color: #EF4444; }
+    .btn-sm.delete:hover { background: #EF4444; color: #fff; }
+
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .badge.weekly { background: #EDE9FE; color: #7C3AED; }
+    .badge.biweekly { background: #FFF1EB; color: #FF6B2B; }
+    .badge.monthly { background: #E0E7FF; color: #4338CA; }
+    .badge.custom { background: #E0F2FE; color: #3B82F6; }
+
+    .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 20px; background: #7C3AED; color: #fff; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 12px rgba(124,58,237,0.3); z-index: 100; display: none; }
+    .toast.show { display: block; animation: slideIn 0.3s ease; }
+    .toast.error { background: #EF4444; }
+    @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .bulk-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #7C3AED; color: #fff; padding: 14px 24px; display: none; align-items: center; gap: 12px; z-index: 20; }
+    .bulk-bar.visible { display: flex; }
+    .bulk-bar span { font-weight: 600; }
+    .bulk-bar select, .bulk-bar button { padding: 8px 14px; border-radius: 8px; font-size: 14px; border: none; cursor: pointer; }
+    .bulk-bar select { background: rgba(255,255,255,0.2); color: #fff; }
+    .bulk-bar select option { color: #333; }
+    .bulk-bar button { background: #FF6B2B; color: #fff; font-weight: 600; }
+    .bulk-bar button.cancel { background: transparent; color: rgba(255,255,255,0.8); border: 1px solid rgba(255,255,255,0.3); }
+
+    .schedule-info { font-size: 11px; color: #9CA3AF; margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<div class="login-container" id="loginBox">
+  <h1>Stockd Admin</h1>
+  <p>Sign in with your Supabase account</p>
+  <input type="email" id="loginEmail" placeholder="Email" />
+  <input type="password" id="loginPassword" placeholder="Password" />
+  <button onclick="login()">Sign In</button>
+</div>
+
+<div class="app" id="app">
+  <div class="topbar">
+    <div>
+      <h1>Stockd Admin</h1>
+      <span class="user-email" id="userEmail"></span>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="addNewItem()">+ Add Item</button>
+      <button onclick="logout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="Search items..." oninput="renderTable()" />
+    <select id="filterCadence" onchange="renderTable()">
+      <option value="">All cadences</option>
+      <option value="weekly">Weekly</option>
+      <option value="biweekly">Bi-weekly</option>
+      <option value="monthly">Monthly</option>
+      <option value="custom">Custom</option>
+    </select>
+    <select id="filterCategory" onchange="renderTable()">
+      <option value="">All categories</option>
+    </select>
+    <select id="filterStore" onchange="renderTable()">
+      <option value="">All stores</option>
+    </select>
+    <span class="count" id="itemCount">0 items</span>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="selectAll" onchange="toggleSelectAll()" /></th>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Cadence</th>
+          <th>Custom Days</th>
+          <th>Qty</th>
+          <th>Store</th>
+          <th>Product URL</th>
+          <th>Next Purchase</th>
+          <th>Last Purchased</th>
+          <th>Notes</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="bulk-bar" id="bulkBar">
+  <span id="bulkCount">0 selected</span>
+  <select id="bulkCadence">
+    <option value="">Change cadence...</option>
+    <option value="weekly">Weekly</option>
+    <option value="biweekly">Bi-weekly</option>
+    <option value="monthly">Monthly</option>
+    <option value="custom">Custom</option>
+  </select>
+  <select id="bulkStore">
+    <option value="">Change store...</option>
+    <option value="Walmart">Walmart</option>
+    <option value="Costco">Costco</option>
+    <option value="Whole Foods">Whole Foods</option>
+    <option value="Sam's Club">Sam's Club</option>
+    <option value="Target">Target</option>
+    <option value="Kroger">Kroger</option>
+    <option value="Aldi">Aldi</option>
+    <option value="Trader Joe's">Trader Joe's</option>
+  </select>
+  <button onclick="applyBulk()">Apply</button>
+  <button class="cancel" onclick="clearSelection()">Cancel</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL = 'https://qcyjzquaaaulomfyryfi.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjeWp6cXVhYWF1bG9tZnlyeWZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1NDAxOTcsImV4cCI6MjA4OTExNjE5N30.S3vJHenBHoH4ISCUunOWBF9PXh6BO1IZNcw0cWjgMqU';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const CATEGORIES = ['Pantry', 'Produce', 'Dairy', 'Meat', 'Frozen', 'Beverages', 'Snacks', 'Bakery', 'Deli', 'Household', 'Other'];
+const STORES = ['Walmart', 'Costco', 'Whole Foods', "Sam's Club", 'Target', 'Kroger', 'Aldi', "Trader Joe's"];
+
+let items = [];
+let selectedIds = new Set();
+let currentUser = null;
+
+window.addEventListener('DOMContentLoaded', () => {
+  const catSelect = document.getElementById('filterCategory');
+  CATEGORIES.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c;
+    catSelect.appendChild(opt);
+  });
+  const storeSelect = document.getElementById('filterStore');
+  STORES.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s; opt.textContent = s;
+    storeSelect.appendChild(opt);
+  });
+
+  sb.auth.getSession().then(({ data: { session } }) => {
+    if (session) {
+      currentUser = session.user;
+      showApp();
+      loadItems();
+    }
+  });
+});
+
+async function login() {
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { showToast(error.message, true); return; }
+  currentUser = data.user;
+  showApp();
+  loadItems();
+}
+
+function logout() {
+  sb.auth.signOut();
+  currentUser = null;
+  items = [];
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('loginBox').classList.remove('hidden');
+}
+
+function showApp() {
+  document.getElementById('loginBox').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('userEmail').textContent = currentUser.email;
+}
+
+async function loadItems() {
+  const { data, error } = await sb.from('grocery_items')
+    .select('*')
+    .eq('user_id', currentUser.id)
+    .order('category', { ascending: true })
+    .order('name', { ascending: true });
+
+  if (error) { showToast(error.message, true); return; }
+  items = data || [];
+  renderTable();
+}
+
+function getFilteredItems() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const cadence = document.getElementById('filterCadence').value;
+  const category = document.getElementById('filterCategory').value;
+  const store = document.getElementById('filterStore').value;
+
+  return items.filter(item => {
+    if (search && !item.name.toLowerCase().includes(search)) return false;
+    if (cadence && item.cadence !== cadence) return false;
+    if (category && item.category !== category) return false;
+    if (store && item.preferred_store !== store) return false;
+    return true;
+  });
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function renderTable() {
+  const filtered = getFilteredItems();
+  const tbody = document.getElementById('tableBody');
+  document.getElementById('itemCount').textContent = `${filtered.length} of ${items.length} items`;
+
+  tbody.innerHTML = filtered.map(item => `
+    <tr id="row-${item.id}">
+      <td><input type="checkbox" ${selectedIds.has(item.id) ? 'checked' : ''} onchange="toggleSelect('${item.id}')" /></td>
+      <td><input type="text" value="${escapeHtml(item.name)}" data-id="${item.id}" data-field="name" /></td>
+      <td>
+        <select data-id="${item.id}" data-field="category">
+          ${CATEGORIES.map(c => `<option value="${c}" ${item.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        <select data-id="${item.id}" data-field="cadence" onchange="toggleCustomDays('${item.id}', this.value)">
+          <option value="weekly" ${item.cadence === 'weekly' ? 'selected' : ''}>Weekly</option>
+          <option value="biweekly" ${item.cadence === 'biweekly' ? 'selected' : ''}>Bi-weekly</option>
+          <option value="monthly" ${item.cadence === 'monthly' ? 'selected' : ''}>Monthly</option>
+          <option value="custom" ${item.cadence === 'custom' ? 'selected' : ''}>Custom</option>
+        </select>
+      </td>
+      <td>
+        <input type="number" value="${item.custom_days || ''}" min="1" data-id="${item.id}" data-field="custom_days"
+          style="width:60px; ${item.cadence !== 'custom' ? 'opacity:0.3' : ''}"
+          ${item.cadence !== 'custom' ? 'disabled' : ''} placeholder="days" />
+      </td>
+      <td><input type="number" value="${item.quantity || 1}" min="1" data-id="${item.id}" data-field="quantity" style="width:60px" /></td>
+      <td>
+        <select data-id="${item.id}" data-field="preferred_store">
+          <option value="">None</option>
+          ${STORES.map(s => `<option value="${s}" ${item.preferred_store === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="text" value="${escapeHtml(item.product_url || '')}" data-id="${item.id}" data-field="product_url" placeholder="Paste URL..." style="min-width:200px" /></td>
+      <td style="font-size:12px; color:#9CA3AF; white-space:nowrap">${formatDate(item.next_purchase_date)}</td>
+      <td style="font-size:12px; color:#9CA3AF; white-space:nowrap">${formatDate(item.last_purchased_at)}</td>
+      <td><input type="text" value="${escapeHtml(item.notes || '')}" data-id="${item.id}" data-field="notes" style="min-width:120px" /></td>
+      <td style="white-space:nowrap">
+        <button class="btn-sm save" onclick="saveItem('${item.id}')">Save</button>
+        <button class="btn-sm delete" onclick="deleteItem('${item.id}', '${escapeHtml(item.name)}')">Del</button>
+      </td>
+    </tr>
+  `).join('');
+
+  updateBulkBar();
+}
+
+function toggleCustomDays(id, cadence) {
+  const input = document.querySelector(`[data-id="${id}"][data-field="custom_days"]`);
+  if (cadence === 'custom') {
+    input.disabled = false;
+    input.style.opacity = '1';
+  } else {
+    input.disabled = true;
+    input.style.opacity = '0.3';
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML.replace(/"/g, '&quot;');
+}
+
+async function saveItem(id) {
+  const row = document.getElementById(`row-${id}`);
+  const getValue = (field) => row.querySelector(`[data-field="${field}"]`).value;
+
+  const cadence = getValue('cadence');
+  const updates = {
+    name: getValue('name'),
+    category: getValue('category'),
+    cadence: cadence,
+    custom_days: cadence === 'custom' ? (parseInt(getValue('custom_days')) || null) : null,
+    quantity: parseInt(getValue('quantity')) || 1,
+    preferred_store: getValue('preferred_store') || null,
+    notes: getValue('notes') || null,
+    product_url: getValue('product_url') || null,
+  };
+
+  const { error } = await sb.from('grocery_items').update(updates).eq('id', id);
+  if (error) { showToast(error.message, true); return; }
+
+  const idx = items.findIndex(i => i.id === id);
+  if (idx >= 0) Object.assign(items[idx], updates);
+
+  showToast(`Saved "${updates.name}"`);
+}
+
+async function deleteItem(id, name) {
+  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  const { error } = await sb.from('grocery_items').delete().eq('id', id);
+  if (error) { showToast(error.message, true); return; }
+  items = items.filter(i => i.id !== id);
+  selectedIds.delete(id);
+  renderTable();
+  showToast(`Deleted "${name}"`);
+}
+
+async function addNewItem() {
+  const newItem = {
+    user_id: currentUser.id,
+    name: 'New Item',
+    category: 'Pantry',
+    cadence: 'weekly',
+    quantity: 1,
+    preferred_store: 'Walmart',
+    notes: null,
+    product_url: null,
+    custom_days: null,
+  };
+
+  const { data, error } = await sb.from('grocery_items').insert(newItem).select().single();
+  if (error) { showToast(error.message, true); return; }
+  items.unshift(data);
+  renderTable();
+  showToast('New item added — edit it in the table');
+
+  setTimeout(() => {
+    const input = document.querySelector(`[data-id="${data.id}"][data-field="name"]`);
+    if (input) { input.focus(); input.select(); }
+  }, 100);
+}
+
+function toggleSelect(id) {
+  if (selectedIds.has(id)) selectedIds.delete(id);
+  else selectedIds.add(id);
+  updateBulkBar();
+}
+
+function toggleSelectAll() {
+  const filtered = getFilteredItems();
+  const allSelected = filtered.every(i => selectedIds.has(i.id));
+  if (allSelected) {
+    filtered.forEach(i => selectedIds.delete(i.id));
+  } else {
+    filtered.forEach(i => selectedIds.add(i.id));
+  }
+  renderTable();
+}
+
+function clearSelection() {
+  selectedIds.clear();
+  document.getElementById('selectAll').checked = false;
+  renderTable();
+}
+
+function updateBulkBar() {
+  const bar = document.getElementById('bulkBar');
+  const count = selectedIds.size;
+  if (count > 0) {
+    bar.classList.add('visible');
+    document.getElementById('bulkCount').textContent = `${count} selected`;
+  } else {
+    bar.classList.remove('visible');
+  }
+}
+
+async function applyBulk() {
+  const cadence = document.getElementById('bulkCadence').value;
+  const store = document.getElementById('bulkStore').value;
+
+  if (!cadence && !store) {
+    showToast('Select a cadence or store to apply', true);
+    return;
+  }
+
+  const updates = {};
+  if (cadence) updates.cadence = cadence;
+  if (store) updates.preferred_store = store;
+
+  const ids = Array.from(selectedIds);
+
+  for (let i = 0; i < ids.length; i += 50) {
+    const batch = ids.slice(i, i + 50);
+    const { error } = await sb.from('grocery_items').update(updates).in('id', batch);
+    if (error) { showToast(error.message, true); return; }
+  }
+
+  items.forEach(item => {
+    if (selectedIds.has(item.id)) Object.assign(item, updates);
+  });
+
+  const changes = [];
+  if (cadence) changes.push(`cadence → ${cadence}`);
+  if (store) changes.push(`store → ${store}`);
+  showToast(`Updated ${ids.length} items: ${changes.join(', ')}`);
+
+  clearSelection();
+  document.getElementById('bulkCadence').value = '';
+  document.getElementById('bulkStore').value = '';
+}
+
+function showToast(message, isError = false) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = `toast show ${isError ? 'error' : ''}`;
+  setTimeout(() => { toast.className = 'toast'; }, 3000);
+}
+</script>
+</body>
+</html>

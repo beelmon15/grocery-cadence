@@ -1,0 +1,22 @@
+{
+  "name": "stockd-importer",
+  "version": "1.0.0",
+  "description": "Chrome extension to import Walmart purchase history into Stockd",
+  "private": true,
+  "scripts": {
+    "build": "webpack --mode production",
+    "dev": "webpack --mode development --watch"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.260",
+    "copy-webpack-plugin": "^12.0.2",
+    "dotenv-webpack": "^8.0.1",
+    "ts-loader": "^9.5.1",
+    "typescript": "^5.3.3",
+    "webpack": "^5.89.0",
+    "webpack-cli": "^5.1.4"
+  }
+}

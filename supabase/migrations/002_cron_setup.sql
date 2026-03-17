@@ -1,0 +1,23 @@
+-- Schedule the edge function to run nightly at 2:00 AM UTC
+-- This requires pg_cron extension (enabled by default on Supabase)
+--
+-- IMPORTANT: Run this AFTER deploying the edge function.
+-- Replace YOUR_PROJECT_REF with your actual Supabase project reference.
+--
+-- select cron.schedule(
+--   'calculate-weekly-cart',
+--   '0 2 * * *',  -- every day at 2 AM UTC
+--   $$
+--   select net.http_post(
+--     url := 'https://YOUR_PROJECT_REF.supabase.co/functions/v1/calculate-weekly-cart',
+--     headers := jsonb_build_object(
+--       'Authorization', 'Bearer ' || current_setting('supabase.service_role_key'),
+--       'Content-Type', 'application/json',
+--       'x-supabase-cron', 'true'
+--     ),
+--     body := '{}'::jsonb
+--   );
+--   $$
+-- );
+--
+-- To remove: select cron.unschedule('calculate-weekly-cart');

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stockd Importer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 360px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #F3F4F8;
+      color: #1A1A2E;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #2D1B69, #4A2D8F);
+      color: white;
+      padding: 24px 20px 20px;
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
+    }
+
+    .header-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      opacity: 0.7;
+      margin-bottom: 4px;
+    }
+
+    .header-title {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .header-subtitle {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-top: 4px;
+    }
+
+    /* Content */
+    .content {
+      padding: 16px;
+    }
+
+    /* Login form */
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #E0E0E8;
+      border-radius: 12px;
+      font-size: 14px;
+      background: white;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus {
+      border-color: #4A2D8F;
+      box-shadow: 0 0 0 3px rgba(74, 45, 143, 0.1);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #2D1B69, #4A2D8F);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 4px;
+    }
+
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 10px;
+      background: transparent;
+      color: #999;
+      border: 1.5px solid #E0E0E8;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .btn-secondary:hover { background: #F0F0F4; }
+
+    .error-msg {
+      display: none;
+      background: #FEF2F2;
+      color: #DC2626;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    /* Logged in state */
+    .user-card {
+      background: white;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #2D1B69, #4A2D8F);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .user-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .user-name {
+      font-weight: 700;
+      font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .user-label {
+      font-size: 11px;
+      color: #999;
+    }
+
+    /* Status cards */
+    .status-card {
+      background: white;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      flex-wrap: wrap;
+    }
+
+    .status-icon {
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .status-text {
+      flex: 1;
+    }
+
+    .status-text strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .status-text span {
+      display: block;
+      font-size: 12px;
+      color: #888;
+    }
+
+    .error-count {
+      color: #DC2626 !important;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #E8E8EE;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2D1B69, #4A2D8F);
+      border-radius: 2px;
+      transition: width 0.3s;
+    }
+
+    /* Help section */
+    .help {
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .help h3 {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #2D1B69;
+    }
+
+    .help-step {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #666;
+      line-height: 1.4;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      background: #F0ECF9;
+      color: #4A2D8F;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-label">Chrome Extension</div>
+    <div class="header-title">Stockd Importer</div>
+    <div class="header-subtitle">Import your Walmart purchase history</div>
+  </div>
+
+  <div class="content">
+    <!-- Login section -->
+    <div id="login-section" style="display: none;">
+      <div id="login-error" class="error-msg"></div>
+
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="your@email.com" />
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" />
+      </div>
+
+      <button id="login-btn" class="btn-primary">Sign In</button>
+    </div>
+
+    <!-- Logged in section -->
+    <div id="loggedin-section" style="display: none;">
+      <div class="user-card">
+        <div class="user-avatar" id="user-avatar">S</div>
+        <div class="user-info">
+          <div class="user-name" id="user-email">user@email.com</div>
+          <div class="user-label">Stockd Account</div>
+        </div>
+      </div>
+
+      <div id="import-status"></div>
+
+      <button id="logout-btn" class="btn-secondary">Sign Out</button>
+    </div>
+
+    <!-- Help section -->
+    <div class="help" id="help-section">
+      <h3>How to import</h3>
+      <div class="help-step">
+        <div class="step-num">1</div>
+        <div>Sign in with your Stockd account above</div>
+      </div>
+      <div class="help-step">
+        <div class="step-num">2</div>
+        <div>Go to <strong>walmart.com/account/wm/orders</strong></div>
+      </div>
+      <div class="help-step">
+        <div class="step-num">3</div>
+        <div>Scroll to load all your orders, then click the <strong>"Import to Stockd"</strong> button that appears</div>
+      </div>
+      <div class="help-step">
+        <div class="step-num">4</div>
+        <div>Your items will appear in the <strong>All Items</strong> tab with auto-detected cadences</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/popup.js"></script>
+</body>
+</html>
